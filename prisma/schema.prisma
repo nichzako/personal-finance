@@ -1,0 +1,65 @@
+// Prisma schema for Personal Finance App
+// Uses SQLite as the database provider
+
+generator client {
+  provider        = "prisma-client-js"
+  //previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("TURSO_DATABASE_URL")
+}
+
+// =============================================
+// User model — stores credentials for auth
+// =============================================
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String   // bcrypt hashed
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  incomes Income[]
+  debts   Debt[]
+}
+
+// =============================================
+// Income model — multiple income sources per user
+// Categories: salary, freelance, investment, business
+// Frequencies: monthly, yearly, one-time
+// =============================================
+model Income {
+  id           String   @id @default(cuid())
+  name         String
+  category     String   // salary | freelance | investment | business
+  amount       Float    // gross amount
+  taxDeduction Float    @default(0) // percentage (0-100)
+  frequency    String   // monthly | yearly | one-time
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// =============================================
+// Debt model — multiple debts per user
+// Types: credit-card, personal-loan, car-loan, mortgage
+// =============================================
+model Debt {
+  id                String   @id @default(cuid())
+  name              String
+  type              String   // credit-card | personal-loan | car-loan | mortgage
+  principal         Float    // outstanding principal
+  annualRate        Float    // annual interest rate (APR) in %
+  minMonthlyPayment Float    // minimum monthly payment
+  termMonths        Int?     // optional: total term in months
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
